@@ -22,6 +22,8 @@ public:
     bool start(QWindow *home);
 
     void toggleHome(); // home <-> most recent program
+    void goHome();     // Alt+Esc
+    void cycle();      // Alt+Tab
     void closeFocused(bool force = false); // ask politely, or kill the program if force
     bool homeFocused() const;
 
@@ -33,8 +35,6 @@ private:
     WindowManager(): QAbstractNativeEventFilter() { }
 
     void focus(xcb_window_t w);
-    void goHome();
-    void cycle();
     void removeClient(xcb_window_t w);
     void placeFullscreen(xcb_window_t w);
     bool isClient(xcb_window_t w) const;

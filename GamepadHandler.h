@@ -21,12 +21,16 @@ public:
 signals:
     void keyPressed(int qtKey); // a Qt::Key_* value
     void guidePressed();
-    void closeRequested();
+    void closeRequested();      // Back+Start held: force-close the focused program
+    void homeRequested();       // Y: like Alt+Esc
+    void cycleRequested();      // X: like Alt+Tab
+    void closeFocusedRequested(); // both triggers at once: like Alt+F4
 
 private:
     void poll();
     void handleButton(int button, bool down);
     void updateDirection();
+    void updateTriggers();
 
     QTimer pollTimer_, repeatTimer_, comboTimer_;
     QHash<int, SDL_GameController *> pads_; // SDL instance id -> controller
@@ -40,6 +44,11 @@ private:
     int stickY_ = 0;
     int held_ = 0; // direction key currently held (0 = none)
     bool heldFromStick_ = false;
+    int leftTrigger_ = 0;   // 0..32767
+    int rightTrigger_ = 0;
+    bool leftDown_ = false;
+    bool rightDown_ = false;
+    bool triggersComboFired_ = false;
     bool back_ = false;
     bool start_ = false;
 };

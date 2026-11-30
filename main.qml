@@ -568,7 +568,7 @@ Window {
         }
     }
 
-    //game carousel
+    //game carousel (executables and desktop entries found in gamesFolderPath)
     PathView {
         id: gamesCarousel
         width: parent.width
@@ -579,34 +579,38 @@ Window {
         focus: visible
         clip: true
 
-        model: FolderListModel {
-            folder: root.gamesFolderPath
-            nameFilters: ["*.jpg", "*.png", "*.jpeg"]
-            showDirs: false
+        // [{ name, path, icon }] - re-read every time the carousel is opened
+        property var games: []
+
+        function reload() {
+            games = Launcher.listGames(root.gamesFolderPath)
+            currentIndex = 0
         }
 
-        // start the program belonging to the selected thumbnail (see gamelauncher.h)
-        function launchCurrent() {
-            if (count > 0)
-                GameLauncher.launch(model.get(currentIndex, "filePath"))
+        function launchGame(i) {
+            if (i >= 0 && i < games.length)
+                Launcher.launch(games[i].path)
         }
-        Keys.onSpacePressed: launchCurrent()
-        Keys.onReturnPressed: launchCurrent()
 
-        Keys.onUpPressed: {
+        // back to the LOCAL / MOONLIGHT selector
+        function goBack() {
             root.gamesMode = false
             root.gamesSubmenuMode = true
             gamesSubmenuCarousel.forceActiveFocus()
         }
-        Keys.onEscapePressed: {
-            root.gamesMode = false
-            root.gamesSubmenuMode = true
-            gamesSubmenuCarousel.forceActiveFocus()
-        }
+
+        onVisibleChanged: if (visible) reload()
+
+        model: games
+
+        Keys.onUpPressed: goBack()
+        Keys.onEscapePressed: goBack()
         Keys.onLeftPressed: decrementCurrentIndex()
         Keys.onRightPressed: incrementCurrentIndex()
+        Keys.onSpacePressed: launchGame(currentIndex)
+        Keys.onReturnPressed: launchGame(currentIndex)
 
-        pathItemCount: 5
+        pathItemCount: Math.min(3, games.length)
         preferredHighlightBegin: 0.5
         preferredHighlightEnd: 0.5
         highlightRangeMode: PathView.StrictlyEnforceRange
@@ -618,30 +622,66 @@ Window {
         }
 
         delegate: Item {
-            width: 150; height: 150
+            width: 220; height: 150
             readonly property bool isCurrent: PathView.isCurrentItem
             z: isCurrent ? 10 : 1
 
-            Rectangle {
+            opacity: (isCurrent && gamesCarousel.activeFocus) ? 1.0 : (isCurrent ? 0.4 : 0.3)
+            scale: isCurrent ? 1.1 : 0.7
+            Behavior on opacity { NumberAnimation { duration: 250 } }
+            Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutQuad } }
+
+            Image {
+                id: gameIcon
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                width: 100; height: 100
+                fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(256, 256)
+                asynchronous: true
+
+                // icon from the desktop entry, controller.svg when there is none
+                // (or when the defined one cannot be loaded)
+                property bool failed: false
+                source: (modelData.icon !== "" && !failed) ? modelData.icon : "icons/controller.svg"
+                onStatusChanged: if (status === Image.Error) failed = true
+            }
+
+            Text {
+                anchors.top: gameIcon.bottom
+                anchors.topMargin: 8
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                text: modelData.name
+                color: "#cac5d9"
+                font.pixelSize: 22
+                font.bold: true
+                visible: isCurrent
+            }
+
+            MouseArea {
                 anchors.fill: parent
-                anchors.margins: 10
-                color: "transparent"
-                border.color: "transparent"
-                border.width: 3
-
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 5
-                    source: fileURL
-                    fillMode: Image.PreserveAspectCrop
+                onClicked: {
+                    gamesCarousel.currentIndex = index
+                    gamesCarousel.forceActiveFocus()
+                    gamesCarousel.launchGame(index)
                 }
-
-                opacity: isCurrent ? 1.0 : 0.3
-                scale: isCurrent ? 1.1 : 0.7
-                Behavior on scale { NumberAnimation { duration: 200 } }
-                Behavior on opacity { NumberAnimation { duration: 200 } }
             }
         }
+    }
+
+    Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 200
+        visible: gamesCarousel.visible && gamesCarousel.games.length === 0
+        text: "NO GAMES FOUND"
+        color: "#cac5d9"
+        opacity: 0.5
+        font.pixelSize: 28
+        font.bold: true
     }
 
     //music list

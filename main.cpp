@@ -72,6 +72,10 @@ int main(int argc, char *argv[])
         if (wmActive) {
             QObject::connect(&pad, &GamepadHandler::guidePressed, &app, [&] { wm.toggleHome(); });
             QObject::connect(&pad, &GamepadHandler::closeRequested, &app, [&] { wm.closeFocused(true); });
+            // Y = Alt+Esc, X = Alt+Tab, both triggers = Alt+F4
+            QObject::connect(&pad, &GamepadHandler::homeRequested, &app, [&] { wm.goHome(); });
+            QObject::connect(&pad, &GamepadHandler::cycleRequested, &app, [&] { wm.cycle(); });
+            QObject::connect(&pad, &GamepadHandler::closeFocusedRequested, &app, [&] { wm.closeFocused(); });
         }
     }
 
