@@ -10,6 +10,7 @@
 #include "WindowManager.h"
 #include "VideoPlayer.h"
 #include "VideoThumbnailProvider.h"
+#include "SystemController.h"
 
 int main(int argc, char *argv[])
 {
@@ -22,11 +23,13 @@ int main(int argc, char *argv[])
     BatteryHandler batteryHandler;
     Launcher launcher;
     VideoPlayer videoPlayer;
+    SystemController system;
 
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("BatteryContext", &batteryHandler);
     engine.rootContext()->setContextProperty("Launcher", &launcher);
     engine.rootContext()->setContextProperty("VideoPlayer", &videoPlayer);
+    engine.rootContext()->setContextProperty("System", &system);
     engine.addImageProvider(QLatin1String(VideoThumbnailProvider::providerId),
                             new VideoThumbnailProvider);
 

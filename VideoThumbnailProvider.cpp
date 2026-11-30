@@ -208,4 +208,3 @@ QString VideoThumbnailProvider::sourceFor(const QString &filePath)
     return QStringLiteral("image://") + QLatin1String(providerId) + QLatin1Char('/')
            + QString::fromLatin1(id);
 }
-

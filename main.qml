@@ -145,7 +145,7 @@ Window {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             width: 80; height: 80
-            Keys.onSpacePressed: clicked()
+            onClicked: Qt.quit()
             KeyNavigation.left: backButton.visible ? backButton : null
             KeyNavigation.right: powerButton 
 
@@ -240,7 +240,7 @@ Window {
             anchors.rightMargin: 50
             anchors.verticalCenter: parent.verticalCenter
             width: 55; height: 55
-            onClicked: Qt.quit()
+            onClicked: System.shutdown()
             contentItem: Image {
                 source: "icons/poweron.svg"
                 fillMode: Image.PreserveAspectFit

@@ -3,10 +3,8 @@
 #include <QFileInfo>
 #include <QProcess>
 
-// TODO: SET CORRECT IP AND MOONLIGHT PATH
 namespace Config {
     const QString MoonlightBinaryPath = QStringLiteral("/usr/bin/moonlight-qt");
-    const QString HostIp = QStringLiteral("192.168.1.100");
 }
 
 bool Launcher::launch(const QString &thumbnailPath)
@@ -33,9 +31,6 @@ bool Launcher::launchMoonlight()
         return false;
     }
 
-    QStringList arguments;
-    arguments << QStringLiteral("stream") << Config::HostIp;
-
-    qInfo() << "[Launcher] Starting:" << Config::MoonlightBinaryPath << arguments;
-    return QProcess::startDetached(Config::MoonlightBinaryPath, arguments);
+    qInfo() << "[Launcher] Starting:" << Config::MoonlightBinaryPath;
+    return QProcess::startDetached(Config::MoonlightBinaryPath, {});
 }

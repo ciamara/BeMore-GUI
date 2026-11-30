@@ -12,8 +12,8 @@ VideoPlayer::VideoPlayer(QObject *parent)
 
 void VideoPlayer::play(const QString &path)
 {
-    qint64 pid;
-    bool success = QProcess::startDetached("mpv", {path}, {}, &pid);
+    bool success = QProcess::startDetached("mpv",
+                                           {path, "--input-gamepad", "--config-dir=/etc/bemore-wm/mpv"});
     if (success) {
         qInfo() << "[VideoPlayer] playing";
     } else {

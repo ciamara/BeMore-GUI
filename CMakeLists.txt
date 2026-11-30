@@ -31,6 +31,8 @@ qt_add_executable(BeMore
     VideoPlayer.h
     VideoThumbnailProvider.cpp
     VideoThumbnailProvider.h
+    SystemController.cpp
+    SystemController.h
 )
 
 find_package(Qt6 REQUIRED COMPONENTS Gui Qml Quick Svg)
