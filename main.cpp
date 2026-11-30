@@ -10,7 +10,9 @@
 #include "Launcher.h"
 #include "GamepadHandler.h"
 #include "WindowManager.h"
+#include "VideoPlayer.h"
 #include "VideoThumbnailProvider.h"
+#include "SystemController.h"
 
 int main(int argc, char *argv[])
 {
@@ -22,12 +24,18 @@ int main(int argc, char *argv[])
 
     BatteryHandler batteryHandler;
     Launcher launcher;
+    VideoPlayer videoPlayer;
+    SystemController system;
 
     QQmlApplicationEngine engine;
 
     engine.addImageProvider(QLatin1String("vidthumb"), new VideoThumbnailProvider);
     engine.rootContext()->setContextProperty("BatteryContext", &batteryHandler);
     engine.rootContext()->setContextProperty("Launcher", &launcher);
+    engine.rootContext()->setContextProperty("VideoPlayer", &videoPlayer);
+    engine.rootContext()->setContextProperty("System", &system);
+    engine.addImageProvider(QLatin1String(VideoThumbnailProvider::providerId),
+                            new VideoThumbnailProvider);
 
     const QUrl url(u"qrc:/ConsoleApp/main.qml"_qs);
 
@@ -45,7 +53,7 @@ int main(int argc, char *argv[])
     // and every program started from it is managed by us.
     // If another WM is already running (e.g. during development on a normal
     // desktop) this silently falls back to the original windowed behaviour.
-    WindowManager wm;
+    WindowManager& wm = WindowManager::GetInstance();
     auto *homeWindow = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
     const bool wmActive = homeWindow && wm.start(homeWindow);
     if (wmActive)
@@ -58,7 +66,8 @@ int main(int argc, char *argv[])
     GamepadHandler pad;
     if (pad.init()) {
         QObject::connect(&pad, &GamepadHandler::keyPressed, &app, [&](int key) {
-            if (!homeWindow || (wmActive && !wm.homeFocused())) return;
+            if (!homeWindow || (wmActive && !wm.homeFocused()))
+                return;
             QKeyEvent press(QEvent::KeyPress, key, Qt::NoModifier);
             QCoreApplication::sendEvent(homeWindow, &press);
             QKeyEvent release(QEvent::KeyRelease, key, Qt::NoModifier);
@@ -67,6 +76,10 @@ int main(int argc, char *argv[])
         if (wmActive) {
             QObject::connect(&pad, &GamepadHandler::guidePressed, &app, [&] { wm.toggleHome(); });
             QObject::connect(&pad, &GamepadHandler::closeRequested, &app, [&] { wm.closeFocused(true); });
+            // Y = Alt+Esc, X = Alt+Tab, both triggers = Alt+F4
+            QObject::connect(&pad, &GamepadHandler::homeRequested, &app, [&] { wm.goHome(); });
+            QObject::connect(&pad, &GamepadHandler::cycleRequested, &app, [&] { wm.cycle(); });
+            QObject::connect(&pad, &GamepadHandler::closeFocusedRequested, &app, [&] { wm.closeFocused(); });
         }
     }
 

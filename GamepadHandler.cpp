@@ -59,6 +59,8 @@ void GamepadHandler::poll()
             dpadUp_ = dpadDown_ = dpadLeft_ = dpadRight_ = false;
             stickX_ = stickY_ = 0;
             back_ = start_ = false;
+            leftTrigger_ = rightTrigger_ = 0;
+            updateTriggers();
             comboTimer_.stop();
             updateDirection();
             qInfo() << "[Gamepad] disconnected";
@@ -80,6 +82,14 @@ void GamepadHandler::poll()
             else if (e.caxis.axis == SDL_CONTROLLER_AXIS_LEFTY) {
                 stickY_ = e.caxis.value;
                 updateDirection();
+            }
+            else if (e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERLEFT) {
+                leftTrigger_ = e.caxis.value;
+                updateTriggers();
+            }
+            else if (e.caxis.axis == SDL_CONTROLLER_AXIS_TRIGGERRIGHT) {
+                rightTrigger_ = e.caxis.value;
+                updateTriggers();
             }
             break;
         }
@@ -120,6 +130,14 @@ void GamepadHandler::handleButton(int button, bool isDown)
     case SDL_CONTROLLER_BUTTON_GUIDE:
         if (isDown)
             emit guidePressed();
+        break;
+    case SDL_CONTROLLER_BUTTON_Y:
+        if (isDown)
+            emit homeRequested();
+        break;
+    case SDL_CONTROLLER_BUTTON_X:
+        if (isDown)
+            emit cycleRequested();
         break;
 
     case SDL_CONTROLLER_BUTTON_BACK:
@@ -164,5 +182,23 @@ void GamepadHandler::updateDirection()
     if (key) {
         emit keyPressed(key);
         repeatTimer_.start(350);
+    }
+}
+
+// Triggers are analog axes. Both being pulled counts as one press of the combo;
+// it fires once and is re-armed only after at least one trigger is released.
+void GamepadHandler::updateTriggers()
+{
+    const int press = 16000, release = 8000;   // hysteresis preventing jitter
+    leftDown_  = leftTrigger_  > (leftDown_  ? release : press);
+    rightDown_ = rightTrigger_ > (rightDown_ ? release : press);
+
+    if (leftDown_ && rightDown_) {
+        if (!triggersComboFired_) {
+            triggersComboFired_ = true;
+            emit closeFocusedRequested();
+        }
+    } else {
+        triggersComboFired_ = false;
     }
 }

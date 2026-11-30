@@ -14,11 +14,14 @@ Window {
     property string musicFolderPath: "file:///home/proj560/Music"
     property string gamesFolderPath: "file:///home/proj560/Games"
     property string picturesFolderPath: "file:///home/proj560/Pictures"
+    property string videosFolderPath: "file:///home/proj560/Videos"
 
-    // 0-carousel, 1-music, 2-images
+    // 0-carousel, 1-music, 2-images, 3-videos
     property int currentScreen: 0
 
     property bool gamesMode: false
+
+    property bool gamesSubmenuMode: false
 
     property bool settingsMode: false
 
@@ -86,6 +89,7 @@ Window {
         onClicked: {
             root.currentScreen = 0
             root.gamesMode = false
+            root.gamesSubmenuMode = false
             carousel.forceActiveFocus()
         }
 
@@ -146,17 +150,19 @@ Window {
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter: parent.verticalCenter
             width: 80; height: 80
-            Keys.onSpacePressed: clicked()
+            onClicked: Qt.quit()
             KeyNavigation.left: backButton.visible ? backButton : null
             KeyNavigation.right: powerButton
 
             Keys.onDownPressed: {
                 if (root.currentScreen === 0) {
                     if (root.gamesMode) gamesCarousel.forceActiveFocus()
+                    else if (root.gamesSubmenuMode) gamesSubmenuCarousel.forceActiveFocus()
                     else carousel.forceActiveFocus()
                 }
                 else if (root.currentScreen === 1) musicList.forceActiveFocus()
                 else if (root.currentScreen === 2) imageGrid.forceActiveFocus()
+                else if (root.currentScreen === 3) videoGrid.forceActiveFocus()
             }
 
             contentItem: Image {
@@ -239,7 +245,7 @@ Window {
             anchors.rightMargin: 50
             anchors.verticalCenter: parent.verticalCenter
             width: 55; height: 55
-            onClicked: Qt.quit()
+            onClicked: System.shutdown()
             contentItem: Image {
                 source: "icons/poweron.svg"
                 fillMode: Image.PreserveAspectFit
@@ -255,8 +261,8 @@ Window {
         anchors.fill: parent
         visible: root.currentScreen === 0
 
-        enabled: visible && root.openedImageSource === "" && !root.gamesMode && !root.settingsMode
-        focus: true
+        enabled: visible && root.openedImageSource === "" && !root.gamesMode && !root.gamesSubmenuMode && !root.settingsMode
+        focus: true 
         Component.onCompleted: carousel.forceActiveFocus()
 
         model: ListModel {
@@ -264,6 +270,7 @@ Window {
             ListElement { title: "IMAGES"; icon: "icons/camera.svg" }
             ListElement { title: "GAMES"; icon: "icons/controller.svg" }
             ListElement { title: "SETTINGS"; icon: "icons/sprocket.svg" }
+            ListElement { title: "VIDEOS"; icon: "icons/video.svg" }
         }
 
         Keys.onUpPressed: modeButton.forceActiveFocus()
@@ -273,8 +280,9 @@ Window {
         function selectItem() {
             if (currentIndex === 0) { root.currentScreen = 1; musicList.forceActiveFocus() }
             else if (currentIndex === 1) { root.currentScreen = 2; imageGrid.forceActiveFocus() }
-            else if (currentIndex === 2) { root.gamesMode = true; gamesCarousel.forceActiveFocus() }
+            else if (currentIndex === 2) { root.gamesSubmenuMode = true; gamesSubmenuCarousel.forceActiveFocus() }
             else if (currentIndex === 3) { root.settingsMode = true; settingsCarousel.forceActiveFocus() }
+            else if (currentIndex === 4) { root.currentScreen = 3; videoGrid.forceActiveFocus() }
         }
 
         Keys.onReturnPressed: selectItem()
@@ -402,7 +410,9 @@ Window {
         width: 60
         height: 60
         fillMode: Image.PreserveAspectFit
+
         visible: root.wallpaperSettingsMode
+
         source: {
             if (settingsCarousel.model.count > 0) {
                 return settingsCarousel.model.get(settingsCarousel.currentIndex).icon
@@ -488,43 +498,50 @@ Window {
         }
     }
 
-    //game carousel
+    // games mode selector carousel (Local vs Moonlight)
     PathView {
-        id: gamesCarousel
+        id: gamesSubmenuCarousel
         width: parent.width
         height: 250
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 100
-        visible: root.gamesMode && root.currentScreen === 0
+        visible: root.gamesSubmenuMode && root.currentScreen === 0
         focus: visible
         clip: true
 
-        model: FolderListModel {
-            folder: root.gamesFolderPath
-            nameFilters: ["*.jpg", "*.png", "*.jpeg"]
-            showDirs: false
+        model: ListModel {
+            ListElement { title: "LOCAL"; mode: "local" }
+            ListElement { title: "MOONLIGHT"; mode: "moonlight" }
+            ListElement { title: "LOCAL"; mode: "local" }
+            ListElement { title: "MOONLIGHT"; mode: "moonlight" }
         }
 
-        // start the program belonging to the selected thumbnail (see gamelauncher.h)
-        function launchCurrent() {
-            if (count > 0)
-                GameLauncher.launch(model.get(currentIndex, "filePath"))
+        function triggerSelection() {
+            var selectedMode = model.get(currentIndex).mode
+            if (selectedMode === "local") {
+                root.gamesSubmenuMode = false
+                root.gamesMode = true
+                gamesCarousel.forceActiveFocus()
+            } else if (selectedMode === "moonlight") {
+                Launcher.launchMoonlight()
+            }
         }
-        Keys.onSpacePressed: launchCurrent()
-        Keys.onReturnPressed: launchCurrent()
 
         Keys.onUpPressed: {
-            root.gamesMode = false
+            root.gamesSubmenuMode = false
             carousel.forceActiveFocus()
         }
         Keys.onEscapePressed: {
-            root.gamesMode = false
+            root.gamesSubmenuMode = false
             carousel.forceActiveFocus()
         }
         Keys.onLeftPressed: decrementCurrentIndex()
         Keys.onRightPressed: incrementCurrentIndex()
 
-        pathItemCount: 5
+        Keys.onSpacePressed: triggerSelection()
+        Keys.onReturnPressed: triggerSelection()
+
+        pathItemCount: 3
         preferredHighlightBegin: 0.5
         preferredHighlightEnd: 0.5
         highlightRangeMode: PathView.StrictlyEnforceRange
@@ -536,23 +553,25 @@ Window {
         }
 
         delegate: Item {
-            width: 150; height: 150
+            width: 220; height: 150
             readonly property bool isCurrent: PathView.isCurrentItem
             readonly property var gameImgUrl: typeof fileUrl !== "undefined" ? fileUrl : (typeof fileURL !== "undefined" ? fileURL : "")
             z: isCurrent ? 10 : 1
 
             Rectangle {
                 anchors.fill: parent
-                anchors.margins: 10
                 color: "transparent"
-                border.color: "transparent"
-                border.width: 3
 
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 5
-                    source: gameImgUrl
-                    fillMode: Image.PreserveAspectCrop
+                Text {
+                    anchors.centerIn: parent
+                    text: model.title
+
+                    color: (isCurrent && gamesSubmenuCarousel.activeFocus) ? "#83916A" : "#cac5d9"
+
+                    font.pixelSize: (isCurrent && gamesSubmenuCarousel.activeFocus) ? 38 : 26
+                    font.bold: isCurrent
+
+                    Behavior on font.pixelSize { NumberAnimation { duration: 200 } }
                 }
 
                 opacity: isCurrent ? 1.0 : 0.3
@@ -561,6 +580,122 @@ Window {
                 Behavior on opacity { NumberAnimation { duration: 200 } }
             }
         }
+    }
+
+    //game carousel (executables and desktop entries found in gamesFolderPath)
+    PathView {
+        id: gamesCarousel
+        width: parent.width
+        height: 250
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 100
+        visible: root.gamesMode && root.currentScreen === 0
+        focus: visible
+        clip: true
+
+        // [{ name, path, icon }] - re-read every time the carousel is opened
+        property var games: []
+
+        function reload() {
+            games = Launcher.listGames(root.gamesFolderPath)
+            currentIndex = 0
+        }
+
+        function launchGame(i) {
+            if (i >= 0 && i < games.length)
+                Launcher.launch(games[i].path)
+        }
+
+        // back to the LOCAL / MOONLIGHT selector
+        function goBack() {
+            root.gamesMode = false
+            root.gamesSubmenuMode = true
+            gamesSubmenuCarousel.forceActiveFocus()
+        }
+
+        onVisibleChanged: if (visible) reload()
+
+        model: games
+
+        Keys.onUpPressed: goBack()
+        Keys.onEscapePressed: goBack()
+        Keys.onLeftPressed: decrementCurrentIndex()
+        Keys.onRightPressed: incrementCurrentIndex()
+        Keys.onSpacePressed: launchGame(currentIndex)
+        Keys.onReturnPressed: launchGame(currentIndex)
+
+        pathItemCount: Math.min(3, games.length)
+        preferredHighlightBegin: 0.5
+        preferredHighlightEnd: 0.5
+        highlightRangeMode: PathView.StrictlyEnforceRange
+        snapMode: PathView.SnapToItem
+
+        path: Path {
+            startX: root.width * 0.15; startY: 150
+            PathLine { x: root.width * 0.85; y: 150 }
+        }
+
+        delegate: Item {
+            width: 220; height: 150
+            readonly property bool isCurrent: PathView.isCurrentItem
+            z: isCurrent ? 10 : 1
+
+            opacity: (isCurrent && gamesCarousel.activeFocus) ? 1.0 : (isCurrent ? 0.4 : 0.3)
+            scale: isCurrent ? 1.1 : 0.7
+            Behavior on opacity { NumberAnimation { duration: 250 } }
+            Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutQuad } }
+
+            Image {
+                id: gameIcon
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                width: 100; height: 100
+                fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(256, 256)
+                asynchronous: true
+
+                // icon from the desktop entry, controller.svg when there is none
+                // (or when the defined one cannot be loaded)
+                property bool failed: false
+                source: (modelData.icon !== "" && !failed) ? modelData.icon : "icons/controller.svg"
+                onStatusChanged: if (status === Image.Error) failed = true
+            }
+
+            Text {
+                anchors.top: gameIcon.bottom
+                anchors.topMargin: 8
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                text: modelData.name
+                color: "#cac5d9"
+                font.pixelSize: 22
+                font.bold: true
+                visible: isCurrent
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    gamesCarousel.currentIndex = index
+                    gamesCarousel.forceActiveFocus()
+                    gamesCarousel.launchGame(index)
+                }
+            }
+        }
+    }
+
+    Text {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 200
+        visible: gamesCarousel.visible && gamesCarousel.games.length === 0
+        text: "NO GAMES FOUND"
+        color: "#cac5d9"
+        opacity: 0.5
+        font.pixelSize: 28
+        font.bold: true
     }
 
     //music list
@@ -723,7 +858,80 @@ Window {
         }
     }
 
-    //enlarged image / video player
+    //video grid (first-frame thumbnails)
+    GridView {
+        id: videoGrid
+        anchors.fill: parent
+        anchors.topMargin: 135; anchors.leftMargin: 200; anchors.rightMargin: 50; anchors.bottomMargin: 100
+        visible: root.currentScreen === 3
+        cellWidth: 240; cellHeight: 240; clip: true
+
+        readonly property int columns: Math.floor(width / cellWidth)
+
+        function playCurrent() {
+            if (count > 0) root.playVideo(model.get(currentIndex, "filePath"))
+        }
+
+        Keys.onSpacePressed: playCurrent()
+        Keys.onReturnPressed: playCurrent()
+        Keys.onUpPressed: (event) => { if (currentIndex < columns) modeButton.forceActiveFocus(); else event.accepted = false; }
+        Keys.onLeftPressed: (event) => { if (currentIndex % columns === 0) backButton.forceActiveFocus(); else event.accepted = false; }
+        Keys.onEscapePressed: { root.currentScreen = 0; carousel.forceActiveFocus() }
+
+        model: FolderListModel {
+            folder: root.videosFolderPath
+            nameFilters: ["*.mp4", "*.mkv", "*.webm", "*.avi", "*.mov", "*.m4v"]
+            caseSensitive: false
+            showDirs: false
+        }
+
+        delegate: Item {
+            width: 220; height: 220
+            readonly property bool isCurrent: GridView.isCurrentItem && videoGrid.activeFocus
+
+            Rectangle {
+                anchors.fill: parent; color: "transparent"
+                border.color: "#cac5d9"; border.width: parent.isCurrent ? 2 : 0
+
+                Rectangle { anchors.fill: parent; anchors.margins: 5; color: "#1a1a1a" }
+                Image {
+                    anchors.fill: parent; anchors.margins: 5
+                    source: VideoPlayer.thumbnailSource(filePath)
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    autoTransform: true
+                    sourceSize.width: 480
+                }
+                Text {
+                    anchors.centerIn: parent
+                    text: "\u25B6"
+                    color: "#cac5d9"; font.pixelSize: 40
+                    opacity: parent.parent.isCurrent ? 0.9 : 0.0
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                }
+                Text {
+                    anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                    anchors.margins: 8
+                    text: fileBaseName
+                    elide: Text.ElideRight
+                    color: "#cac5d9"; font.pixelSize: 14; font.bold: true
+                    style: Text.Outline; styleColor: "#000000"
+                    visible: parent.parent.isCurrent
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    videoGrid.currentIndex = index
+                    videoGrid.forceActiveFocus()
+                    root.playVideo(filePath)
+                }
+            }
+        }
+    }
+
+    //enlarged image
     Item {
         id: lightbox
         anchors.fill: parent; visible: root.openedImageSource !== ""; z: 1000; focus: visible
@@ -815,5 +1023,11 @@ Window {
                 if (isVid) videoPlayer.play()
             }
         }
+    }
+
+    // stop the music and hand the video to the C++ VideoPlayer
+    function playVideo(path) {
+        audioPlayer.pause()
+        VideoPlayer.play(path)
     }
 }

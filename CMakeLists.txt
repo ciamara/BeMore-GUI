@@ -27,9 +27,12 @@ qt_add_executable(BeMore
     WindowManager.h
     GamepadHandler.cpp
     GamepadHandler.h
+    VideoPlayer.cpp
+    VideoPlayer.h
     VideoThumbnailProvider.cpp
     VideoThumbnailProvider.h
-    resources.qrc
+    SystemController.cpp
+    SystemController.h
 )
 
 find_package(Qt6 REQUIRED COMPONENTS Gui Qml Quick Svg)
@@ -56,6 +59,7 @@ qt_add_qml_module(BeMore
         icons/wallpaper.svg
         icons/wallpaper_static.jpg
         icons/pause.svg
+        icons/video.svg
 )
 
 target_link_libraries(BeMore PRIVATE
