@@ -19,6 +19,7 @@ int main(int argc, char *argv[])
     // The window manager needs X11. Prefer xcb whenever an X display exists.
     if (qEnvironmentVariableIsEmpty("QT_QPA_PLATFORM") && !qEnvironmentVariableIsEmpty("DISPLAY"))
         qputenv("QT_QPA_PLATFORM", "xcb");
+    qputenv("QSG_RENDER_LOOP", "basic");
 
     QGuiApplication app(argc, argv);
 

@@ -16,26 +16,26 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(XORG REQUIRED IMPORTED_TARGET xcb x11)
 # gamepad input
 pkg_check_modules(SDL2 REQUIRED IMPORTED_TARGET sdl2)
+# FFmpeg libraries for video decoding and scaling
+pkg_check_modules(FFMPEG REQUIRED IMPORTED_TARGET libavcodec libavformat libavutil libswscale)
 
 qt_add_executable(BeMore
-    main.cpp
-    BatteryHandler.cpp
-    BatteryHandler.h
-    Launcher.cpp
-    Launcher.h
-    WindowManager.cpp
-    WindowManager.h
-    GamepadHandler.cpp
-    GamepadHandler.h
-    VideoPlayer.cpp
-    VideoPlayer.h
-    VideoThumbnailProvider.cpp
-    VideoThumbnailProvider.h
-    SystemController.cpp
-    SystemController.h
+    src/main.cpp
+    src/BatteryHandler.cpp
+    src/BatteryHandler.h
+    src/Launcher.cpp
+    src/Launcher.h
+    src/WindowManager.cpp
+    src/WindowManager.h
+    src/GamepadHandler.cpp
+    src/GamepadHandler.h
+    src/VideoPlayer.cpp
+    src/VideoPlayer.h
+    src/VideoThumbnailProvider.cpp
+    src/VideoThumbnailProvider.h
+    src/SystemController.cpp
+    src/SystemController.h
 )
-
-find_package(Qt6 REQUIRED COMPONENTS Gui Qml Quick Svg)
 
 qt_add_qml_module(BeMore
     URI ConsoleApp
@@ -70,4 +70,5 @@ target_link_libraries(BeMore PRIVATE
     Qt6::Multimedia
     PkgConfig::XORG
     PkgConfig::SDL2
+    PkgConfig::FFMPEG
 )

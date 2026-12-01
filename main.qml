@@ -33,10 +33,6 @@ Window {
 
     property string playingMusicSource: ""
 
-    function isVideo(sourceUrl) {
-        var urlStr = sourceUrl.toString().toLowerCase();
-        return urlStr.endsWith(".mp4") || urlStr.endsWith(".mkv") || urlStr.endsWith(".webm") || urlStr.endsWith(".avi") || urlStr.endsWith(".mov");
-    }
 
     MediaPlayer {
         id: audioPlayer
@@ -63,11 +59,13 @@ Window {
             fillMode: Image.PreserveAspectCrop
             opacity: 0.8
             visible: !root.useAnimatedWallpaper
+            cache: false
         }
 
         AnimatedImage {
             anchors.fill: parent
             source: "icons/wallpaper_moving.gif"
+            // sourceSize: Qt.size(780, 360)
             fillMode: Image.PreserveAspectCrop
             opacity: 0.8
             playing: root.useAnimatedWallpaper
@@ -96,6 +94,7 @@ Window {
         background: null
         contentItem: Image {
             source: "icons/back.svg"
+            sourceSize: Qt.size(parent.width, parent.height)
             fillMode: Image.PreserveAspectFit
             opacity: backButton.activeFocus ? 1.0 : 0.4
             Behavior on opacity { NumberAnimation { duration: 200 } }
@@ -141,6 +140,7 @@ Window {
                 }
             }
             width: 30; height: 30
+            sourceSize: Qt.size(30, 30)
             fillMode: Image.PreserveAspectFit
             visible: root.playingMusicSource !== ""
         }
@@ -168,6 +168,7 @@ Window {
             contentItem: Image {
                 source: "icons/mode.svg"
                 fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(parent.width, parent.height)
                 opacity: modeButton.activeFocus ? 1.0 : 0.4
             }
             background: null
@@ -203,6 +204,7 @@ Window {
             Image {
                 source: "icons/thunder.svg"
                 width: 22; height: 22
+                sourceSize: Qt.size(22, 22)
                 fillMode: Image.PreserveAspectFit
                 anchors.verticalCenter: parent.verticalCenter
                 visible: BatteryContext.isCharging
@@ -211,6 +213,7 @@ Window {
 
             Image {
                 width: 30; height: 30
+                sourceSize: Qt.size(30, 30)
                 fillMode: Image.PreserveAspectFit
                 anchors.verticalCenter: parent.verticalCenter
                 opacity: 1.0
@@ -248,6 +251,7 @@ Window {
             onClicked: System.shutdown()
             contentItem: Image {
                 source: "icons/poweron.svg"
+                sourceSize: Qt.size(parent.width, parent.height)
                 fillMode: Image.PreserveAspectFit
                 opacity: powerButton.activeFocus ? 1.0 : 0.4
             }
@@ -320,6 +324,7 @@ Window {
                 anchors.centerIn: parent
                 source: model.icon
                 width: 100; height: 100; fillMode: Image.PreserveAspectFit
+                sourceSize: Qt.size(100, 100)
             }
 
             Behavior on opacity { NumberAnimation { duration: 250 } }
@@ -410,6 +415,7 @@ Window {
         width: 60
         height: 60
         fillMode: Image.PreserveAspectFit
+        sourceSize: Qt.size(60, 60)
 
         visible: root.wallpaperSettingsMode
 
@@ -650,8 +656,8 @@ Window {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
                 width: 100; height: 100
+                sourceSize: Qt.size(100, 100)
                 fillMode: Image.PreserveAspectFit
-                sourceSize: Qt.size(256, 256)
                 asynchronous: true
 
                 // icon from the desktop entry, controller.svg when there is none
@@ -761,6 +767,7 @@ Window {
                     }
                     y: 7
                     width: 24; height: 24
+                    sourceSize: Qt.size(24, 24)
                     fillMode: Image.PreserveAspectFit
                     visible: isPlayingThis
                     opacity: (parent.parent.ListView.isCurrentItem && musicList.activeFocus) ? 1.0 : 0.5
@@ -792,14 +799,13 @@ Window {
 
         model: FolderListModel {
             folder: root.picturesFolderPath
-            nameFilters: ["*.jpg", "*.JPG", "*.png", "*.PNG", "*.jpeg", "*.JPEG", "*.mp4", "*.MP4", "*.mkv", "*.MKV", "*.webm", "*.avi"]
+            nameFilters: ["*.jpg", "*.JPG", "*.png", "*.PNG", "*.jpeg", "*.JPEG"]
             showDirs: false
         }
 
         delegate: Item {
             width: 220; height: 220
             readonly property var currentImgSrc: typeof fileUrl !== "undefined" ? fileUrl : (typeof fileURL !== "undefined" ? fileURL : "")
-            readonly property bool isVid: root.isVideo(currentImgSrc)
 
             Keys.onSpacePressed: root.openedImageSource = currentImgSrc
 
@@ -822,37 +828,11 @@ Window {
 
                     asynchronous: true
 
-                    source: {
-                        if (!isVid) {
-                            return currentImgSrc;
-                        } else {
-                            var path = currentImgSrc.toString();
-                            if (path.startsWith("file://")) {
-                                path = path.substring(7);
-                            }
-                            return "image://vidthumb/" + path;
-                        }
-                    }
+                    source: currentImgSrc;
 
                     fillMode: Image.PreserveAspectCrop
                     autoTransform: true
-                }
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 50; height: 50
-                    radius: 25
-                    color: "#000000"
-                    opacity: 0.6
-                    visible: isVid
-
-                    Text {
-                        anchors.centerIn: parent
-                        anchors.horizontalCenterOffset: 3
-                        text: "▶"
-                        color: "white"
-                        font.pixelSize: 24
-                    }
+                    cache: false
                 }
             }
         }
@@ -897,10 +877,11 @@ Window {
                 Image {
                     anchors.fill: parent; anchors.margins: 5
                     source: VideoPlayer.thumbnailSource(filePath)
+                    sourceSize.width: 220
                     fillMode: Image.PreserveAspectCrop
                     asynchronous: true
                     autoTransform: true
-                    sourceSize.width: 480
+                    cache: false
                 }
                 Text {
                     anchors.centerIn: parent
@@ -936,96 +917,43 @@ Window {
         id: lightbox
         anchors.fill: parent; visible: root.openedImageSource !== ""; z: 1000; focus: visible
 
-        property bool isVid: root.isVideo(root.openedImageSource)
-
-        function togglePlayPause() {
-            if (videoPlayer.playbackState === MediaPlayer.PlayingState) {
-                videoPlayer.pause()
-            } else {
-                videoPlayer.play()
-            }
-        }
-
         Rectangle {
             anchors.fill: parent
             color: "black"
-            opacity: lightbox.isVid ? 0.9 : 0.7
-        }
-
-        MediaPlayer {
-            id: videoPlayer
-            source: lightbox.isVid ? root.openedImageSource : ""
-            audioOutput: AudioOutput {}
-            videoOutput: videoOutputItem
-
-            onMediaStatusChanged: {
-                if (status === MediaPlayer.EndOfMedia) {
-                    stop();
-                    play(); // loop
-                }
-            }
-        }
-
-        VideoOutput {
-            id: videoOutputItem
-            anchors.centerIn: parent
-            width: parent.width * 0.9; height: parent.height * 0.9
-            fillMode: VideoOutput.PreserveAspectFit
-            visible: lightbox.isVid
-            scale: lightbox.visible ? 1.0 : 0.5
-            Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+            opacity: 0.7
         }
 
         Image {
             anchors.centerIn: parent
             width: parent.width * 0.9; height: parent.height * 0.9
-            source: lightbox.isVid ? "" : root.openedImageSource
+            source: root.openedImageSource
             fillMode: Image.PreserveAspectFit; autoTransform: true
-            visible: !lightbox.isVid
+            visible: lightbox.visible
             scale: lightbox.visible ? 1.0 : 0.5
+            asynchronous: true
             Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-        }
-
-        Image {
-            anchors.centerIn: parent
-            source: "icons/pause.svg"
-            width: 80; height: 80
-            opacity: (lightbox.isVid && videoPlayer.playbackState !== MediaPlayer.PlayingState) ? 0.7 : 0.0
-            Behavior on opacity { NumberAnimation { duration: 200 } }
         }
 
         MouseArea {
             anchors.fill: parent
             onClicked: {
-                if (lightbox.isVid) {
-                    lightbox.togglePlayPause()
-                } else {
-                    root.openedImageSource = ""
-                }
+                root.openedImageSource = ""
             }
         }
 
         Keys.onSpacePressed: {
-            if (lightbox.isVid) {
-                lightbox.togglePlayPause()
-            } else {
-                root.openedImageSource = ""
-            }
+            root.openedImageSource = ""
         }
 
         Keys.onEscapePressed: root.openedImageSource = ""
 
         onVisibleChanged: {
-            if (!visible) {
-                videoPlayer.stop()
+            if (!visible)
                 imageGrid.forceActiveFocus()
-            } else {
-                if (isVid) videoPlayer.play()
-            }
         }
     }
 
-    // stop the music and hand the video to the C++ VideoPlayer
+
     function playVideo(path) {
         audioPlayer.pause()
         VideoPlayer.play(path)
